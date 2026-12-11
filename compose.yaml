@@ -1,0 +1,52 @@
+services:
+    database:
+        image: postgres:16-alpine
+        environment:
+            POSTGRES_DB: catalogue
+            POSTGRES_USER: app
+            POSTGRES_PASSWORD: app
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+            - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-test-database.sql:ro
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U app -d catalogue"]
+            interval: 2s
+            timeout: 3s
+            retries: 20
+
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        environment:
+            APP_ENV: prod
+            APP_DEBUG: 0
+            APP_SECRET: docker-change-me
+            DATABASE_URL: postgresql://app:app@database:5432/catalogue?serverVersion=16&charset=utf8
+        ports:
+            - "8080:8080"
+        depends_on:
+            database:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+    test:
+        profiles: ["test"]
+        build:
+            context: .
+            dockerfile: Dockerfile.test
+        environment:
+            APP_ENV: test
+            APP_DEBUG: 1
+            APP_SECRET: test-secret
+            DATABASE_URL: postgresql://app:app@database:5432/catalogue_test?serverVersion=16&charset=utf8
+        depends_on:
+            database:
+                condition: service_healthy
+
+volumes:
+    postgres-data:

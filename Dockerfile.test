@@ -1,0 +1,17 @@
+FROM composer:2.8 AS vendor
+
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --prefer-dist --no-scripts --no-progress
+
+FROM php:8.3-cli-alpine
+
+RUN apk add --no-cache libpq-dev \
+    && docker-php-ext-install pdo_pgsql
+
+WORKDIR /app
+COPY --from=vendor /app/vendor ./vendor
+COPY . .
+RUN chmod +x bin/console
+
+CMD ["sh", "-c", "php bin/console doctrine:migrations:migrate --env=test --no-interaction && vendor/bin/phpunit"]

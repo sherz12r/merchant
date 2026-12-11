@@ -1,0 +1,23 @@
+security:
+    providers:
+        merchants:
+            entity:
+                class: App\Entity\Merchant
+                property: apiKeyHash
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+        api:
+            pattern: ^/api
+            stateless: true
+            provider: merchants
+            custom_authenticators:
+                - App\Security\ApiKeyAuthenticator
+    access_control:
+        - { path: ^/api, roles: ROLE_MERCHANT }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: plaintext
